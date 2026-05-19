@@ -47,6 +47,8 @@ Assets/Scripts/
 └── StartUp/          # Driver initialization scripts (GDAL/PROJ setup)
 ```
 
+---
+
 ## Requirements
 Unity 2021.3 LTS or newer.  
 
@@ -54,12 +56,28 @@ GDAL Runtime: This project utilizes MaxRev.Gdal.Core. Ensure the native binaries
 
 PROJ Data: Geographic transformation data must be located in Assets/StreamingAssets/proj
 
+---
+
 ## Installation
-Clone the repository into your Unity project's Assets directory.  
+ 
+Clone the repository into your Unity project's Assets directory.
+ 
+**NuGet Dependencies**: This project uses the NuGet package manager for Unity. The following packages are required and should be restored automatically. If they are not, install them manually via the NuGet package manager:
+ 
+| Package | Version |
+|---|---|
+| `LibTessDotNet` | 1.1.15 |
+| `MaxRev.Gdal.Universal` | 3.12.0.427 |
+ 
+**Unity Package Manager Dependencies**: The following package must be installed via the Unity Package Manager (UPM). If not installed automatically, add it manually through **Window → Package Manager**:
+ 
+| Package | Version |
+|---|---|
+| `sqlite-net` | 1.3.2 |
+ 
+Driver Initialization: Attach the `GdalSetup` and `ProjSetup` components to a GameObject in your initial scene to ensure drivers are loaded before the GIS engine starts.
 
-Verify Dependencies: Ensure LibTessDotNet and SQLite dependencies are present in your project.  
-
-Driver Initialization: Attach the GdalSetup and ProjSetup components to a GameObject in your initial scene to ensure drivers are loaded before the GIS engine starts.
+---
 
 ## Getting Started
 ### Basic Setup
@@ -76,6 +94,65 @@ Use the GIS Tools top-level menu in Unity:
 Raster Manager: Add localized raster data files for high-res imagery or terrain.
 
 Vector Manager: Import vector data file. Configure styling (colors, line widths) per layer.
+ 
+### Layer Configuration
+ 
+Every layer — whether raster or vector — requires two base properties to be set before it will be loaded by the engine:
+ 
+| Property | Description |
+|---|---|
+| **Name** | A identifier for the layer, used internally and displayed in the editor. |
+| **Path** | The file system path to the data source (e.g. `Assets/GISData/roads.shp` or an absolute path). |
+  
+#### Raster Image Map
+ 
+Used for data sources containing visual imagery (e.g. satellite photos, street maps, orthophotos).
+ 
+| Property | Description |
+|---|---|
+| **Opacity** | Blending opacity of the imagery layer (0.0 = fully transparent, 1.0 = fully opaque). |
+ 
+#### Raster Height Map
+ 
+Used for data sources containing elevation data.
+ 
+| Property | Description |
+|---|---|
+| **Height Multiplier** | Scalar applied to the raw elevation values from the source file. Use this to exaggerate or reduce terrain relief in world units. |
+ 
+#### Point Layers
+ 
+Used for data sources whose features are individual point locations (e.g. city markers, POIs).
+ 
+| Property | Description |
+|---|---|
+| **Point Prefab** | The `GameObject` prefab instantiated at each point feature's coordinates. |
+| **Material** | The `Material` used to render the generated point meshes, must have enabled GPU instancing. |
+| **Scale** | Uniform scale factor applied to each spawned prefab instance. |
+| **Surface Offset** | Vertical offset (in world units) applied above the terrain surface to avoid z-fighting. |
+ 
+#### Line Layers
+ 
+Used for data sources whose features are polylines (e.g. roads, rivers, borders).
+ 
+| Property | Description |
+|---|---|
+| **Material** | The `Material` used to render the generated line meshes. |
+| **Scale** | Width scale of the rendered line geometry. |
+| **Surface Offset** | Vertical offset (in world units) applied above the terrain surface to avoid z-fighting. |
+| **Line Interpolation** | Interpolation method applied along the line segments (e.g. linear, curved). Controls the smoothness of the rendered path. |
+ 
+#### Polygon Layers
+ 
+Used for data sources whose features are closed polygons (e.g. land use zones, building footprints, country borders).
+ 
+| Property | Description |
+|---|---|
+| **Material** | The `Material` used to render the generated polygon meshes. |
+| **Surface Offset** | Vertical offset (in world units) applied above the terrain surface to avoid z-fighting. |
+| **Polygon Interpolation** | Interpolation method applied to polygon edges. Controls the smoothness of the tessellated boundary mesh. |
+
+---
 
 ## License
 
