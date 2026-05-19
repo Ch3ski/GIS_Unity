@@ -1,0 +1,4 @@
+repository "Bakalarka 2025-06-16_06-15-51/Bakalarka@7972448946932@cloud"
+  path "/"
+    br "/main"
+    co "/main"
