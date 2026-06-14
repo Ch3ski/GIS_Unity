@@ -133,27 +133,28 @@ namespace GIS {
         /// @param request The tile request to process.
         private async void ProcessRequestAsync(TileRequest request) {
             ++_activeDownloads;
-
-            byte[] dbData = await Task.Run(() =>
-                _tileTextureManager.GetTile(request.metaData)
-            );
-
-            if (dbData != null && dbData.Length > 0) {
-                if (_settings.debugMode) {
-                    Debug.Log($"[DownloadManager] <color=green>Cache HIT</color> for Tile: {request.metaData.zoom}/{request.metaData.tileX}/{request.metaData.tileY}");
+ 
+            try {
+                byte[] dbData = await Task.Run(() =>
+                    _tileTextureManager.GetTile(request.metaData)
+                );
+ 
+                if (dbData != null && dbData.Length > 0) {
+                    if (_settings.debugMode) {
+                        Debug.Log($"[DownloadManager] <color=green>Cache HIT</color> for Tile: {request.metaData.zoom}/{request.metaData.tileX}/{request.metaData.tileY}");
+                    }
+ 
+                    Texture2D texture = new(2, 2);
+                    if (texture.LoadImage(dbData)) {
+                        await Task.Yield();
+                        request.onComplete?.Invoke(texture);
+                        return;
+                    }
                 }
-
-                Texture2D texture = new(2, 2);
-                if (texture.LoadImage(dbData)) {
-                    request.onComplete?.Invoke(texture);
-                    FinishRequest(request.url);
-                    return;
-                }
-            }
-
-            Settings.DownloadSettings download = _settings.download;
-            string finalUrl = Utils.URL.BuildUrl(request.url, download.apiKey);
-            using (UnityWebRequest uwr = UnityWebRequestTexture.GetTexture(finalUrl)) {
+ 
+                Settings.DownloadSettings download = _settings.download;
+                string finalUrl = Utils.URL.BuildUrl(request.url, download.apiKey);
+                using UnityWebRequest uwr = UnityWebRequestTexture.GetTexture(finalUrl);
                 uwr.SetRequestHeader("User-Agent", Utils.URL.BuildUserAgent(download.userAgent, download.contactEmail));
                 // Header-based auth (URL-based is already baked into finalUrl)
                 if (!string.IsNullOrEmpty(download.apiKey)) {
@@ -166,7 +167,7 @@ namespace GIS {
                             uwr.SetRequestHeader("X-Api-Key", download.apiKey);
                             break;
 
-                            // QueryParameter is already in finalUrl — nothing to do here
+                        // QueryParameter is already in finalUrl — nothing to do here
                     }
                 }
                 await SendWebRequestAsync(uwr);
@@ -187,10 +188,14 @@ namespace GIS {
                         byte[] dataToSave = (rawBytes != null && rawBytes.Length > 0) ? rawBytes : texture.EncodeToPNG();
                         _tileTextureManager.SetTile(request.metaData, dataToSave);
                     });
-                }
-            }
 
-            FinishRequest(request.url);
+                }
+            } catch (Exception e) {
+                Debug.LogError($"[DownloadManager] Unhandled exception for {request.metaData.zoom}/{request.metaData.tileX}/{request.metaData.tileY}: {e}");
+                request.onError?.Invoke();
+            } finally {
+                FinishRequest(request.url);
+            }
         }
 
         /// @brief Wraps @c UnityWebRequest.SendWebRequest in a @c Task for use with @c await.

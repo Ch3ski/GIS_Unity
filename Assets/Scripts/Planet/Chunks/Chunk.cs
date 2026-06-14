@@ -230,13 +230,9 @@ namespace GIS {
             go.transform.parent = this.transform;
             go.transform.localPosition = Vector3.zero;
 
-            MeshRenderer childRenderer = go.AddComponent<MeshRenderer>();
-            childRenderer.sharedMaterial = GetComponent<MeshRenderer>().sharedMaterial;
-            if (tempTexture != null) {
-                childRenderer.material.mainTexture = tempTexture;
-            }
+            go.AddComponent<MeshRenderer>().sharedMaterial = GetComponent<MeshRenderer>().sharedMaterial;
             Chunk childScript = go.AddComponent<Chunk>();
-            Models.TileMetaData childMedaData = new() {
+            Models.TileMetaData childMetaData = new() {
                 provider = MetaData.provider,
                 mapType = MetaData.mapType,
                 zoom = MetaData.zoom + 1,
@@ -244,7 +240,11 @@ namespace GIS {
                 tileY = y
             };
 
-            childScript.Initialzed(_settings, childMedaData, _rasterDataManager, _cullingEvaluator, _downloadManager, _planet);
+            childScript.Initialzed(_settings, childMetaData, _rasterDataManager, _cullingEvaluator, _downloadManager, _planet);
+            if (tempTexture != null) {
+                childScript.ApplyTexture(tempTexture);
+            }
+
             return childScript;
         }
 
